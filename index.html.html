@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Pengurusan Asrama SMK Tabuan Jaya (asrama-smktj-v4)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#0b1f3a',
+              light: '#16325c',
+              dark: '#071426',
+            },
+            gold: {
+              DEFAULT: '#d4af37',
+              light: '#e6c860',
+              dark: '#b39022',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Gaya tersuai & cetakan rasmi */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f1f5f9;
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #0b1f3a;
+      border-radius: 999px;
+    }
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 12mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-card {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+      table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 10px !important;
+      }
+      th, td {
+        border: 1px solid #1e293b !important;
+        padding: 5px 6px !important;
+      }
+      thead {
+        background: #0b1f3a !important;
+        color: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+    .print-only {
+      display: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ==================== SKRIN LOG MASUK (PILIHAN B) ==================== -->
+  <div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-navy-dark via-navy to-navy-light p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border-2 border-gold/60 overflow-hidden">
+      <div class="bg-navy px-6 py-6 text-center border-b-4 border-gold">
+        <img src="logo.png" alt="Logo SMK Tabuan Jaya"
+             onerror="this.onerror=null;this.src='https://placehold.co/96x96/0b1f3a/d4af37?text=SMKTJ';"
+             class="w-20 h-20 mx-auto rounded-full object-cover border-2 border-gold shadow-lg mb-3 bg-white" />
+        <h1 class="text-lg font-extrabold text-white tracking-wide">ASRAMA SMK TABUAN JAYA</h1>
+        <p class="text-xs font-semibold text-gold mt-0.5">Sekolah Sukan Negeri Sarawak • v4</p>
+      </div>
+      <form id="loginForm" class="p-6 space-y-4">
+        <div>
+          <label for="loginUser" class="block text-xs font-bold text-navy mb-1.5">Pilih Akaun Staf / Warden</label>
+          <select id="loginUser" required
+                  class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-navy focus:ring-2 focus:ring-gold/40 outline-none">
+          </select>
+        </div>
+        <div>
+          <label for="loginPass" class="block text-xs font-bold text-navy mb-1.5">Kata Laluan</label>
+          <input id="loginPass" type="password" autocomplete="off" placeholder="Masukkan kata laluan..." required
+                 class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-navy focus:ring-2 focus:ring-gold/40 outline-none" />
+          <p class="text-[11px] text-slate-500 mt-1.5">Nota: Kata laluan lalai mengikut ID staf masing-masing (tanpa kod tambahan).</p>
+        </div>
+        <div id="loginError" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700"></div>
+        <button type="submit"
+                class="w-full py-3 rounded-xl bg-navy hover:bg-navy-light text-white font-bold text-sm shadow-lg border-b-2 border-gold transition cursor-pointer">
+          Log Masuk ke Sistem
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== APLIKASI UTAMA ==================== -->
+  <div id="appShell" class="hidden flex-1 flex flex-col">
+
+    <!-- BAR ATAS (NO-PRINT) -->
+    <header class="bg-navy text-white border-b-4 border-gold shadow-md sticky top-0 z-30 no-print">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img src="logo.png" alt="Logo SMK Tabuan Jaya"
+               onerror="this.onerror=null;this.src='https://placehold.co/48x48/0b1f3a/d4af37?text=SMKTJ';"
+               class="w-11 h-11 rounded-full object-cover border-2 border-gold bg-white shrink-0" />
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-wide leading-tight">PENGURUSAN ASRAMA SMK TABUAN JAYA</h1>
+            <p class="text-[11px] font-medium text-gold">SSN Sarawak • <span id="syncStatusBadge" class="text-emerald-300">Sandaran Lokal Aktif</span></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="currentUserBadge" class="text-xs font-semibold bg-white/10 border border-white/20 px-3 py-1.5 rounded-xl"></span>
+          <button type="button" id="btnCloudReload"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow transition cursor-pointer">
+            Muat Semula dari Awan
+          </button>
+          <button type="button" id="btnChangePwd"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold bg-gold hover:bg-gold-light text-navy shadow transition cursor-pointer">
+            Tukar Kata Laluan Saya
+          </button>
+          <button type="button" id="btnLogout"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow transition cursor-pointer">
+            Log Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- NAVIGASI MODUL UTAMA -->
+      <nav class="bg-navy-dark/80 border-t border-white/10">
+        <div id="moduleTabs" class="max-w-7xl mx-auto px-4 py-2 flex items-center gap-1.5 overflow-x-auto table-scroll"></div>
+      </nav>
+    </header>
+
+    <!-- KANDUNGAN UTAMA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+
+      <!-- KEPALA SURAT CETAKAN RASMI -->
+      <div class="print-only mb-4 pb-3 border-b-2 border-navy">
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <img src="logo.png" alt="Logo"
+                 onerror="this.onerror=null;this.src='https://placehold.co/64x64/0b1f3a/d4af37?text=SMKTJ';"
+                 class="w-14 h-14 object-contain" />
+            <div>
+              <h2 class="text-base font-extrabold text-navy uppercase">Sekolah Menengah Kebangsaan Tabuan Jaya (SSN Sarawak)</h2>
+              <p class="text-xs font-semibold text-slate-700">Sistem Pengurusan Asrama • Laporan Rasmi</p>
+              <p id="printSubmoduleTitle" class="text-xs font-bold text-navy mt-0.5"></p>
+            </div>
+          </div>
+          <div class="text-right text-[11px] text-slate-600">
+            <p id="printMetaLine"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- KAD SUBMODUL -->
+      <section class="bg-white rounded-2xl shadow-md border border-slate-200 p-4 sm:p-6 print-card">
+
+        <!-- BAR SUBMODUL & BUTANG AKSI (NO-PRINT) -->
+        <div class="flex flex-col gap-3 border-b border-slate-200 pb-4 mb-5 no-print">
+          <div id="submoduleTabs" class="flex flex-wrap gap-2"></div>
+          <div id="standardActionRow" class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="window.openAddRecordModal()"
+                    class="px-4 py-2 rounded-xl text-xs font-bold bg-navy hover:bg-navy-light text-white shadow transition cursor-pointer">
+              + Tambah Rekod
+            </button>
+            <button type="button" onclick="window.triggerCsvImport()"
+                    class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-navy border border-slate-300 shadow-sm transition cursor-pointer">
+              Import CSV
+            </button>
+            <button type="button" onclick="window.exportSubmoduleJson()"
+                    class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow transition cursor-pointer">
+              Eksport JSON
+            </button>
+            <button type="button" onclick="window.print()"
+                    class="px-4 py-2 rounded-xl text-xs font-bold bg-gold hover:bg-gold-light text-navy shadow transition cursor-pointer">
+              Cetak Rasmi
+            </button>
+            <input type="file" id="csvImportInput" accept=".csv,text/csv" class="hidden" onchange="window.handleCsvImport(event)" />
+          </div>
+        </div>
+
+        <!-- TAJUK, SUB-TAJUK & PENAPIS -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-5">
+          <div>
+            <h2 id="viewTitle" class="text-lg sm:text-xl font-extrabold text-navy tracking-tight"></h2>
+            <p id="viewSubtitle" class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5"></p>
+          </div>
+          <div id="viewControls" class="flex flex-wrap items-center gap-2 no-print"></div>
+        </div>
+
+        <!-- KAWASAN PAPARAN DATA (DASHBOARD / JADUAL / KAD) -->
+        <div id="dataDisplayArea"></div>
+
+        <!-- BLOK TANDATANGAN RASMI -->
+        <div class="mt-8 pt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-8 text-xs text-slate-700">
+          <div>
+            <p class="font-bold text-navy mb-12">Disediakan oleh (Warden Bertugas):</p>
+            <p class="font-semibold">........................................................................</p>
+            <p class="text-[11px] text-slate-500 mt-1">Nama &amp; Jawatan</p>
+          </div>
+          <div>
+            <p class="font-bold text-navy mb-12">Disahkan oleh (Ketua Warden / PKHEM):</p>
+            <p class="font-semibold">........................................................................</p>
+            <p class="text-[11px] text-slate-500 mt-1">Cop &amp; Tarikh</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FOOTER (NO-PRINT) -->
+    <footer class="bg-navy text-slate-300 text-center text-[11px] py-3 mt-6 border-t-2 border-gold no-print">
+      &copy; 2026 Asrama SMK Tabuan Jaya (SSN Sarawak) • asrama-smktj-v4
+    </footer>
+  </div>
+
+  <!-- ==================== MODAL BERPUSAT (#record-modal) ==================== -->
+  <!-- Digunakan untuk SEMUA Tambah & Sunting: 1.1–1.5, 1.6, 2.1–2.3, 3.1–3.4, 4.1–4.2, 4.3 -->
+  <div id="record-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-navy text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-gold shrink-0">
+        <h3 id="recordModalTitle" class="text-sm sm:text-base font-extrabold">Tambah Rekod</h3>
+        <button type="button" onclick="window.closeRecordModal()"
+                class="text-white/80 hover:text-gold font-bold text-lg px-2 py-0.5 rounded-lg cursor-pointer">✕</button>
+      </div>
+      <form id="recordModalForm" onsubmit="window.saveRecordForm(event)" class="p-5 overflow-y-auto space-y-4">
+        <div id="recordModalFields" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="window.closeRecordModal()"
+                  class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 transition cursor-pointer">
+            Batal
+          </button>
+          <button type="submit"
+                  class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow transition cursor-pointer">
+            Simpan Rekod
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL TUKAR KATA LALUAN ==================== -->
+  <div id="pwdModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-navy text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-gold">
+        <h3 class="text-sm font-extrabold">Tukar Kata Laluan Saya</h3>
+        <button type="button" onclick="window.closePwdModal()" class="text-white/80 hover:text-gold font-bold text-lg px-2 cursor-pointer">✕</button>
+      </div>
+      <form id="pwdModalForm" onsubmit="window.submitChangePassword(event)" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-navy mb-1">Kata Laluan Semasa</label>
+          <input name="oldPwd" type="password" required
+                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-navy outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-navy mb-1">Kata Laluan Baharu</label>
+          <input name="newPwd" type="password" minlength="4" required
+                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-navy outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-navy mb-1">Sahkan Kata Laluan Baharu</label>
+          <input name="confirmPwd" type="password" minlength="4" required
+                 class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-navy outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="window.closePwdModal()"
+                  class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 cursor-pointer">Batal</button>
+          <button type="submit"
+                  class="px-4 py-2 rounded-xl text-xs font-bold bg-navy hover:bg-navy-light text-white cursor-pointer">Simpan Kata Laluan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL PENGESAHAN PADAM ==================== -->
+  <div id="confirmDeleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 p-5 text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xl font-extrabold">!</div>
+      <div>
+        <h3 class="text-sm font-extrabold text-navy">Padam Rekod Ini?</h3>
+        <p class="text-xs text-slate-500 mt-1">Tindakan ini tidak boleh dikembalikan semula.</p>
+      </div>
+      <div class="flex justify-center gap-2">
+        <button type="button" onclick="window.cancelDelete()"
+                class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 hover:bg-slate-300 text-slate-800 cursor-pointer">Batal</button>
+        <button type="button" onclick="window.confirmExecuteDelete()"
+                class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Ya, Padam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFIKASI ==================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 no-print"></div>
+
+  <!-- ==================== SKRIP UTAMA ==================== -->
+  <script>
+    /*************************************************************************
+     * KONFIGURASI SUPABASE (SILA ISI URL & ANON KEY APABILA SEDIA)
+     *************************************************************************/
+    const SUPABASE_CONFIG = {
+      url: '', // Contoh: 'https://xxxxx.supabase.co'
+      anonKey: '', // Contoh: 'eyJhbGciOi...'
+      table: 'asrama_smktj_state',
+      recordId: 'main'
+    };
+
+    const STORAGE_KEY_DATA = 'asrama_smktj_v4_data';
+    const STORAGE_KEY_PWDS = 'asrama_smktj_v4_pwds';
+    const STORAGE_KEY_USER = 'asrama_smktj_v4_user';
+
+    /*************************************************************************
+     * SENARAI RASMI ASRAMA SMK TABUAN JAYA
+     *************************************************************************/
+    const STAFF_LIST = [
+      { id: 'kw01', name: 'Kolan Bala Apui', role: 'Ketua Warden' },
+      { id: 'wd02', name: 'Cikgu Alexander', role: 'Warden' },
+      { id: 'wd03', name: 'Cikgu Aldrin', role: 'Warden' },
+      { id: 'wd04', name: 'Cikgu Firdaus', role: 'Warden' },
+      { id: 'wd05', name: 'Cikgu Dayang', role: 'Warden' },
+      { id: 'wd06', name: 'Cikgu Nurul', role: 'Warden' },
+      { id: 'wd07', name: 'Cikgu Hafiz', role: 'Warden' },
+      { id: 'pa08', name: 'Encik Rahman', role: 'Penyelia Asrama' },
+      { id: 'pw09', name: 'Puan Salmah', role: 'Pembantu Warden' }
+    ];
+
+    const ROOM_GROUPS = {
+      Komanwel: ['K1', 'K2', 'K3', 'K4', 'K5', 'K6'],
+      Olimpik: ['O1', 'O2', 'O3', 'O4', 'O5', 'O6'],
+      'Blok A': ['Blok A1', 'Blok A2', 'Blok A3', 'Blok A4', 'Blok A5', 'Blok A6', 'Blok A7', 'Blok A8'],
+      'Blok B': ['Blok B1', 'Blok B2', 'Blok B3', 'Blok B4']
+    };
+    const ALL_ROOMS = [...ROOM_GROUPS.Komanwel, ...ROOM_GROUPS.Olimpik, ...ROOM_GROUPS['Blok A'], ...ROOM_GROUPS['Blok B']];
+
+    const CLASSES_LIST = [
+      '1S1', '1S2', '1S3', '1S4',
+      '2S1', '2S2', '2S3', '2S4',
+      '3A1', '3A2', '3A3', '3A4',
+      '4K1', '4K2', '4K3', '4K4',
+      '5O1', '5O2', '5O3', '5O4'
+    ];
+
+    const SPORTS_LIST = ['Olahraga', 'Bola Sepak', 'Bola Jaring', 'Sepak Takraw', 'Badminton', 'Tenis', 'Lain-lain'];
+    const MONTHS_LIST = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+    const WEEKS_LIST = ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4', 'Minggu 5'];
+    const DAYS_LIST = ['Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu', 'Ahad'];
+    const BED_OPTIONS = ['Katil 1', 'Katil 2', 'Katil 3', 'Katil 4', 'Katil 5', 'Katil 6', 'Katil 7', 'Katil 8', 'Katil 9', 'Katil 10', 'Katil 11', 'Katil 12'];
+    const RATING_OPTIONS = ['Baik', 'Memuaskan', 'Kurang Memuaskan', 'Bersih', 'Kurang Bersih', 'Kemas', 'Kurang Kemas', 'Terkawal', 'Selamat'];
+    const REPAIR_STATUS_OPTIONS = ['Dalam Tindakan', 'Sedang Dibaiki', 'Sudah Dibaiki'];
+
+    /*************************************************************************
+     * STRUKTUR MODUL & SUBMODUL
+     *************************************************************************/
+    const MODULES_CONFIG = [
+      {
+        id: 'dashboard',
+        label: 'Dashboard',
+        submodules: [
+          { id: 'dash', label: 'Dashboard Utama', title: 'Dashboard Utama', subtitle: 'Ringkasan operasi harian Asrama SMK Tabuan Jaya (SSN Sarawak)' }
+        ]
+      },
+      {
+        id: 'm1',
+        label: 'Modul 01: Pengurusan Asas',
+        submodules: [
+          { id: '1.1', label: '1.1 Staf & Warden', title: '1.1 Staf & Warden', subtitle: 'Senarai staf, warden dan tugas PIC asrama' },
+          { id: '1.2', label: '1.2 Jadual Bertugas Warden', title: '1.2 Jadual Bertugas Warden', subtitle: 'Giliran bertugas warden bulanan' },
+          { id: '1.3', label: '1.3 Lawatan Mengejut', title: '1.3 Lawatan Mengejut', subtitle: 'Rekod pemantauan dan lawatan mengejut ke blok/bilik' },
+          { id: '1.4', label: '1.4 Enrolmen Murid', title: '1.4 Enrolmen Murid — 24 Bilik (Aspura 12, Aspuri 12)', subtitle: 'Ringkasan kapasiti, penghuni dan kekosongan setiap bilik' },
+          { id: '1.5', label: '1.5 Senarai Penghuni Bilik', title: '1.5 Senarai Penghuni Bilik', subtitle: 'Agihan katil dan maklumat penghuni mengikut bilik' },
+          { id: '1.6', label: '1.6 Menu Makan', title: '1.6 Menu Makan Mingguan', subtitle: 'Jadual sajian dewan makan asrama' }
+        ]
+      },
+      {
+        id: 'm2',
+        label: 'Modul 02: Kepimpinan Murid',
+        submodules: [
+          { id: '2.1', label: '2.1 Ketua, Penolong, Pengawas & PIC', title: '2.1 Ketua, Penolong, Pengawas & PIC', subtitle: 'Organisasi kepimpinan setiap bilik asrama' },
+          { id: '2.2', label: '2.2 AJK Pengawas Asrama', title: '2.2 AJK Pengawas Asrama', subtitle: 'Senarai jawatankuasa pengawas asrama' },
+          { id: '2.3', label: '2.3 Jadual Bertugas Pengawas', title: '2.3 Jadual Bertugas Pengawas', subtitle: 'Giliran tugas harian pengawas asrama' }
+        ]
+      },
+      {
+        id: 'm3',
+        label: 'Modul 03: Harian & Kesihatan',
+        submodules: [
+          { id: '3.1', label: '3.1 Laporan Harian Warden', title: '3.1 Laporan Harian Warden', subtitle: 'Pemantauan kebersihan, dewan makan, keselamatan dan disiplin' },
+          { id: '3.2', label: '3.2 Rekod Roll Call Kehadiran', title: '3.2 Rekod Roll Call Kehadiran', subtitle: 'Semakan kehadiran pagi, petang & malam serta taklimat' },
+          { id: '3.3', label: '3.3 Kebajikan & Kesihatan', title: '3.3 Kebajikan & Kesihatan', subtitle: 'Rekod rawatan, isolasi & rujukan klinik murid' },
+          { id: '3.4', label: '3.4 Laporan Prep Malam', title: '3.4 Laporan Prep Malam', subtitle: 'Pemantauan sesi ulang kaji malam asrama' }
+        ]
+      },
+      {
+        id: 'm4',
+        label: 'Modul 04: Kecemasan & Aduan',
+        submodules: [
+          { id: '4.1', label: '4.1 Aduan Kerosakan Asrama', title: '4.1 Aduan Kerosakan Asrama', subtitle: 'Pemantauan status kerosakan perabot, paip & elektrik' },
+          { id: '4.2', label: '4.2 Rekod Kes Kecemasan / Disiplin Khas', title: '4.2 Rekod Kes Kecemasan / Disiplin Khas', subtitle: 'Dokumentasi insiden & tindakan susulan warden' },
+          { id: '4.3', label: '4.3 Direktori Talian Kecemasan', title: '4.3 Direktori Talian Kecemasan Pantas', subtitle: 'Talian Pentadbiran, Warden, Hospital, Bomba & Polis Kuching' }
+        ]
+      }
+    ];
+
+    /*************************************************************************
+     * DATA AWAL (SEED DATA)
+     *************************************************************************/
+    function getDefaultData() {
+      const enrolment = ALL_ROOMS.map(room => {
+        const isAspura = ROOM_GROUPS.Komanwel.includes(room) || ROOM_GROUPS.Olimpik.includes(room);
+        return {
+          id: 'enr_' + room.replace(/\s+/g, ''),
+          blok: isAspura ? 'Aspura' : 'Aspuri',
+          bilik: room,
+          kapasiti: 10,
+          penghuni: 0
+        };
+      });
+
+      return {
+        '1.1': STAFF_LIST.map((s, i) => ({
+          id: 'stf_' + (i + 1),
+          namaStaf: s.name,
+          jawatan: s.role,
+          tugasPic: i === 0 ? 'Penyelaras Utama Asrama' : 'Warden Blok',
+          noTel: i === 0 ? '013-8114520' : '-'
+        })),
+        '1.2': [
+          { id: 'jdw_1', bulan: 'Januari', tarikh: '2027-01-01', hari: 'Jumaat', warden: 'Kolan Bala Apui', wardenStandby: 'Cikgu Alexander', catatan: 'Pemantauan hujung minggu' }
+        ],
+        '1.3': [],
+        '1.4': enrolment,
+        '1.5': [],
+        '1.6': [
+          { id: 'mn_1', minggu: 'Minggu 1', hari: 'Isnin', sarapan: 'Mi Goreng & Teh O', makanTengahHari: 'Nasi Putih, Ayam Masak Kicap & Sayur', minumPetang: 'Kuih Seri Muka', makanMalam: 'Nasi Putih, Ikan Goreng & Sup Sayur', minumMalam: 'Biskut & Milo' }
+        ],
+        '2.1': [],
+        '2.2': [],
+        '2.3': [
+          {
+            id: 'pgw_w1',
+            bulan: 'Januari',
+            minggu: 'Minggu 1',
+            tarikhMula: '2027-01-04',
+            hariData: {
+              Isnin: { tarikh: '2027-01-04', dewanMakan: 'Haris & Aina', pemeriksaanPagi: 'Faiz & Damia', prepMalam: 'Daniel & Hannah' },
+              Selasa: { tarikh: '2027-01-05', dewanMakan: '-', pemeriksaanPagi: '-', prepMalam: '-' },
+              Rabu: { tarikh: '2027-01-06', dewanMakan: '-', pemeriksaanPagi: '-', prepMalam: '-' },
+              Khamis: { tarikh: '2027-01-07', dewanMakan: '-', pemeriksaanPagi: '-', prepMalam: '-' },
+              Jumaat: { tarikh: '2027-01-08', dewanMakan: '-', pemeriksaanPagi: '-', prepMalam: '-' },
+              Sabtu: { tarikh: '2027-01-09', dewanMakan: '-', pemeriksaanPagi: '-', prepMalam: '-' },
+              Ahad: { tarikh: '2027-01-10', dewanMakan: '-', pemeriksaanPagi: '-', prepMalam: '-' }
+            }
+          }
+        ],
+        '3.1': [],
+        '3.2': [],
+        '3.3': [],
+        '3.4': [],
+        '4.1': [
+          { id: 'adn_1', bulan: 'Januari', tarikh: '2027-01-01', hari: 'Jumaat', namaPengadu: 'Encik Rahman', lokasi: 'Olimpik 2', kerosakan: 'Paip sinki bocor', statusPembaikan: 'Dalam Tindakan', catatan: 'Telah dimaklumkan kepada kontraktor' }
+        ],
+        '4.2': [],
+        '4.3': [
+          { id: 'tel_1', kategori: 'PENTADBIRAN', agensi: 'Pejabat Am SMK Tabuan Jaya', alamat: 'Jalan Wan Alwi, Kuching', telefon: '082-364936' },
+          { id: 'tel_2', kategori: 'KETUA WARDEN', agensi: 'Kolan Bala Apui', alamat: 'Ketua Warden (KW01)', telefon: '013-8114520' },
+          { id: 'tel_3', kategori: 'HOSPITAL', agensi: 'Hospital Umum Sarawak', alamat: 'Jalan Hospital, Kuching', telefon: '082-276666' },
+          { id: 'tel_4', kategori: 'BOMBA', agensi: 'Balai Bomba Tabuan Jaya', alamat: 'Jalan Setia Raja, Kuching', telefon: '999' },
+          { id: 'tel_5', kategori: 'POLIS', agensi: 'Balai Polis Tabuan Jaya', alamat: 'Jalan Wan Alwi, Kuching', telefon: '082-362522' }
+        ]
+      };
+    }
+
+    /*************************************************************************
+     * KEADAAN (STATE) APLIKASI
+     *************************************************************************/
+    let appData = loadLocalData();
+    let passwordsMap = loadPasswords();
+    let currentUser = null;
+    let activeModuleId = 'dashboard';
+    let activeSubmoduleId = 'dash';
+
+    // Keadaan modal berpusat (#record-modal)
+    let modalState = {
+      subId: null,
+      editId: null
+    };
+    let pendingDelete = { subId: null, id: null };
+
+    // Penapis semasa
+    let filters = {
+      bulan: 'Semua Bulan',
+      minggu: 'Semua Minggu',
+      bilik: 'Semua Bilik',
+      asrama: 'Semua Asrama'
+    };
+
+    /*************************************************************************
+     * FUNGSI UTILITI & PENYIMPANAN
+     *************************************************************************/
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function generateId(prefix) {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    function getMonthFromDate(dateStr) {
+      if (!dateStr) return MONTHS_LIST[0];
+      const parts = dateStr.split('-');
+      const idx = parseInt(parts[1], 10) - 1;
+      return MONTHS_LIST[idx] || MONTHS_LIST[0];
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      const color = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : (type === 'info' ? 'bg-navy text-gold border border-gold' : 'bg-emerald-700 text-white');
+      el.className = `${color} px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold transition-all`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function loadLocalData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DATA);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const def = getDefaultData();
+          return { ...def, ...parsed };
+        }
+      } catch (e) {
+        console.warn('Gagal membaca localStorage:', e);
+      }
+      return getDefaultData();
+    }
+
+    function loadPasswords() {
+      const defaults = {};
+      STAFF_LIST.forEach(s => { defaults[s.id] = s.id; });
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PWDS);
+        if (raw) return { ...defaults, ...JSON.parse(raw) };
+      } catch (e) {}
+      return defaults;
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appData));
+      } catch (e) {
+        console.error('Gagal menyimpan localStorage:', e);
+      }
+      syncToSupabase();
+    }
+
+    async function syncToSupabase() {
+      const badge = document.getElementById('syncStatusBadge');
+      if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey) {
+        if (badge) {
+          badge.textContent = 'Sandaran Lokal Aktif';
+          badge.className = 'text-emerald-300';
+        }
+        return;
+      }
+      try {
+        if (badge) badge.textContent = 'Menyegerak ke Awan...';
+        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_CONFIG.anonKey,
+            'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({
+            id: SUPABASE_CONFIG.recordId,
+            payload: appData,
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (res.ok && badge) {
+          badge.textContent = 'Tersimpan di Awan ✓';
+          badge.className = 'text-emerald-300';
+        } else if (badge) {
+          badge.textContent = 'Awan Belum Sedia (Lokal Aktif)';
+          badge.className = 'text-amber-300';
+        }
+      } catch (err) {
+        if (badge) {
+          badge.textContent = 'Luar Talian (Lokal Aktif)';
+          badge.className = 'text-amber-300';
+        }
+      }
+    }
+
+    async function reloadFromCloud() {
+      if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey) {
+        showToast('Konfigurasi Supabase belum diisi. Menggunakan sandaran lokal.', 'info');
+        return;
+      }
+      try {
+        const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?id=eq.${SUPABASE_CONFIG.recordId}&select=payload`, {
+          headers: {
+            'apikey': SUPABASE_CONFIG.anonKey,
+            'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`
+          }
+        });
+        if (!res.ok) throw new Error('Status ' + res.status);
+        const rows = await res.json();
+        if (rows && rows[0] && rows[0].payload) {
+          appData = { ...getDefaultData(), ...rows[0].payload };
+          localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(appData));
+          renderActiveView();
+          showToast('Data berjaya dimuat semula dari awan!');
+        } else {
+          showToast('Tiada rekod awan ditemui.', 'info');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal memuat semula dari awan.', 'error');
+      }
+    }
+
+    /*************************************************************************
+     * LOG MASUK & KATA LALUAN
+     *************************************************************************/
+    function initAuth() {
+      const sel = document.getElementById('loginUser');
+      sel.innerHTML = STAFF_LIST.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} — ${escapeHtml(s.role)}</option>`).join('');
+      document.getElementById('loginPass').value = '';
+
+      document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const userId = sel.value;
+        const pass = document.getElementById('loginPass').value.trim();
+        const errBox = document.getElementById('loginError');
+        if (passwordsMap[userId] === pass) {
+          errBox.classList.add('hidden');
+          currentUser = STAFF_LIST.find(s => s.id === userId) || STAFF_LIST[0];
+          localStorage.setItem(STORAGE_KEY_USER, currentUser.id);
+          enterApp();
+        } else {
+          errBox.textContent = 'Kata laluan tidak tepat. Sila cuba semula.';
+          errBox.classList.remove('hidden');
+        }
+      });
+
+      const savedUid = localStorage.getItem(STORAGE_KEY_USER);
+      if (savedUid) {
+        const found = STAFF_LIST.find(s => s.id === savedUid);
+        if (found) {
+          currentUser = found;
+          enterApp();
+        }
+      }
+    }
+
+    function enterApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('currentUserBadge').textContent = `${currentUser.name} (${currentUser.id})`;
+      activeModuleId = 'dashboard';
+      activeSubmoduleId = 'dash';
+      renderNavigation();
+      renderActiveView();
+    }
+
+    function logoutApp() {
+      currentUser = null;
+      localStorage.removeItem(STORAGE_KEY_USER);
+      document.getElementById('loginPass').value = '';
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    function openChangePasswordModal() {
+      document.getElementById('pwdModalForm').reset();
+      document.getElementById('pwdModal').classList.remove('hidden');
+    }
+    window.closePwdModal = function () {
+      document.getElementById('pwdModal').classList.add('hidden');
+    };
+    window.submitChangePassword = function (e) {
+      e.preventDefault();
+      if (!currentUser) return;
+      const fd = new FormData(e.target);
+      const oldPwd = fd.get('oldPwd');
+      const newPwd = fd.get('newPwd');
+      const confirmPwd = fd.get('confirmPwd');
+      if (passwordsMap[currentUser.id] !== oldPwd) {
+        showToast('Kata laluan semasa tidak tepat!', 'error');
+        return;
+      }
+      if (newPwd !== confirmPwd) {
+        showToast('Sahkan kata laluan baharu tidak sepadan!', 'error');
+        return;
+      }
+      passwordsMap[currentUser.id] = newPwd;
+      localStorage.setItem(STORAGE_KEY_PWDS, JSON.stringify(passwordsMap));
+      window.closePwdModal();
+      showToast('Kata laluan berjaya dikemas kini!');
+    };
+
+    /*************************************************************************
+     * SKEMA MEDAN & LAJUR (SATU SUMBER KEBENARAN UNTUK SEMUA SUBMODUL)
+     *************************************************************************/
+    function getSubmoduleSchema(subId) {
+      const staffNames = STAFF_LIST.map(s => s.name);
+      const schemas = {
+        '1.1': {
+          title: 'Staf & Warden',
+          columns: [
+            { key: 'namaStaf', label: 'NAMA STAF' },
+            { key: 'jawatan', label: 'JAWATAN' },
+            { key: 'tugasPic', label: 'TUGAS / PIC' },
+            { key: 'noTel', label: 'NO. TEL' }
+          ],
+          fields: [
+            { name: 'namaStaf', label: 'Nama Staf', type: 'text', required: true },
+            { name: 'jawatan', label: 'Jawatan', type: 'text', required: true },
+            { name: 'tugasPic', label: 'Tugas / PIC', type: 'text', required: true },
+            { name: 'noTel', label: 'No. Tel', type: 'text', required: true }
+          ]
+        },
+        '1.2': {
+          title: 'Jadual Bertugas Warden',
+          columns: [
+            { key: '_th', label: 'TARIKH / HARI', compute: r => `${r.tarikh || '-'} (${r.hari || '-'})` },
+            { key: 'warden', label: 'WARDEN BERTUGAS' },
+            { key: 'wardenStandby', label: 'WARDEN STANDBY' },
+            { key: 'catatan', label: 'CATATAN' }
+          ],
+          fields: [
+            { name: 'bulan', label: 'Bulan', type: 'select', options: MONTHS_LIST, required: true },
+            { name: 'tarikh', label: 'Tarikh', type: 'date', required: true },
+            { name: 'hari', label: 'Hari', type: 'select', options: DAYS_LIST, required: true },
+            { name: 'warden', label: 'Warden Bertugas', type: 'select', options: staffNames, required: true },
+            { name: 'wardenStandby', label: 'Warden Standby', type: 'select', options: staffNames, required: true },
+            { name: 'catatan', label: 'Catatan', type: 'text', span: 'sm:col-span-2' }
+          ]
+        },
+        '1.3': {
+          title: 'Lawatan Mengejut',
+          columns: [
+            { key: '_th', label: 'TARIKH / HARI', compute: r => `${r.tarikh || '-'} (${r.hari || '-'})` },
+            { key: 'warden', label: 'WARDEN' },
+            { key: 'bilikBlok', label: 'BILIK / BLOK' },
+            { key: 'catatan', label: 'CATATAN' }
+          ],
+          fields: [
+            { name: 'bulan', label: 'Bulan', type: 'select', options: MONTHS_LIST, required: true },
+            { name: 'tarikh', label: 'Tarikh', type: 'date', required: true },
+            { name: 'hari', label: 'Hari', type: 'select', options: DAYS_LIST, required: true },
+            { name: 'warden', label: 'Warden (boleh lebih daripada seorang)', type: 'text', required: true },
+            { name: 'bilikBlok', label: 'Bilik / Blok', type: 'text', required: true },
+            { name: 'catatan', label: 'Catatan', type: 'text', span: 'sm:col-span-2' }
+          ]
+        },
+        '1.4': {
+          title: 'Enrolmen Murid',
+          columns: [
+            { key: 'blok', label: 'BLOK' },
+            { key: 'bilik', label: 'BILIK' },
+            { key: 'kapasiti', label: 'KAPASITI' },
+            { key: 'penghuni', label: 'PENGHUNI' },
+            { key: '_kosong', label: 'KEKOSONGAN', compute: r => Math.max(0, (Number(r.kapasiti) || 0) - (Number(r.penghuni) || 0)) }
+          ],
+          fields: [
+            { name: 'blok', label: 'Blok', type: 'select', options: ['Aspura', 'Aspuri'], required: true },
+            { name: 'bilik', label: 'Bilik', type: 'select', options: ALL_ROOMS, required: true },
+            { name: 'kapasiti', label: 'Kapasiti', type: 'number', required: true },
+            { name: 'penghuni', label: 'Penghuni', type: 'number', required: true }
+          ]
+        },
+        '1.5': {
+          title: 'Senarai Penghuni Bilik',
+          columns: [
+            { key: 'bilik', label: 'BILIK' },
+            { key: 'noKatil', label: 'NO. KATIL' },
+            { key: 'namaMurid', label: 'NAMA MURID' },
+            { key: 'kelas', label: 'KELAS' },
+            { key: 'sukan', label: 'SUKAN' }
+          ],
+          fields: [
+            { name: 'bilik', label: 'Bilik', type: 'select', options: ALL_ROOMS, required: true },
+            { name: 'noKatil', label: 'No. Katil', type: 'select', options: BED_OPTIONS, required: true },
+            { name: 'namaMurid', label: 'Nama Murid', type: 'text', required: true },
+            { name: 'kelas', label: 'Kelas', type: 'select', options: CLASSES_LIST, required: true },
+            { name: 'sukan', label: 'Sukan', type: 'select', options: SPORTS_LIST, required: true }
+          ]
+        },
+        '1.6': {
+          title: 'Menu Makan Mingguan',
+          columns: [],
+          fields: [
+            { name: 'minggu', label: 'Minggu', type: 'select', options: WEEKS_LIST, required: true },
+            { name: 'hari', label: 'Hari', type: 'select', options: DAYS_LIST, required: true },
+            { name: 'sarapan', label: 'Sarapan Pagi', type: 'text', required: true },
+            { name: 'makanTengahHari', label: 'Makan Tengah Hari', type: 'text', required: true },
+            { name: 'minumPetang', label: 'Minum Petang', type: 'text', required: true },
+            { name: 'makanMalam', label: 'Makan Malam', type: 'text', required: true },
+            { name: 'minumMalam', label: 'Minum Malam', type: 'text', required: true }
+          ]
+        },
+        '2.1': {
+          title: 'Ketua, Penolong, Pengawas & PIC',
+          columns: [
+            { key: 'bilik', label: 'BILIK' },
+            { key: 'ketuaBilik', label: 'KETUA BILIK' },
+            { key: 'penolongBilik', label: 'PENOLONG BILIK' },
+            { key: 'pengawasBilik', label: 'PENGAWAS BILIK' },
+            { key: 'picWarden', label: 'PIC WARDEN' }
+          ],
+          fields: [
+            { name: 'bilik', label: 'Bilik', type: 'select', options: ALL_ROOMS, required: true },
+            { name: 'ketuaBilik', label: 'Ketua Bilik', type: 'text', required: true },
+            { name: 'penolongBilik', label: 'Penolong Bilik', type: 'text', required: true },
+            { name: 'pengawasBilik', label: 'Pengawas Bilik', type: 'text', required: true },
+            { name: 'picWarden', label: 'PIC Warden', type: 'select', options: staffNames, required: true }
+          ]
+        },
+        '2.2': {
+          title: 'AJK Pengawas Asrama',
+          columns: [
+            { key: 'jawatan', label: 'JAWATAN' },
+            { key: 'namaMurid', label: 'NAMA MURID' },
+            { key: 'bilik', label: 'BILIK' },
+            { key: 'kelas', label: 'KELAS' },
+            { key: 'sukan', label: 'SUKAN' }
+          ],
+          fields: [
+            { name: 'jawatan', label: 'Jawatan', type: 'text', required: true },
+            { name: 'namaMurid', label: 'Nama Murid', type: 'text', required: true },
+            { name: 'bilik', label: 'Bilik', type: 'select', options: ALL_ROOMS, required: true },
+            { name: 'kelas', label: 'Kelas', type: 'select', options: CLASSES_LIST, required: true },
+            { name: 'sukan', label: 'Sukan', type: 'select', options: SPORTS_LIST, required: true }
+          ]
+        },
+        '2.3': {
+          title: 'Jadual Bertugas Pengawas',
+          columns: [
+            { key: '_th', label: 'TARIKH / HARI', compute: r => `${r.tarikh || '-'} (${r.hari || '-'})` },
+            { key: 'dewanMakan', label: 'DEWAN MAKAN' },
+            { key: 'pemeriksaanPagi', label: 'PEMERIKSAAN PAGI' },
+            { key: 'prepMalam', label: 'PREP MALAM' }
+          ],
+          fields: [
+            { name: 'bulan', label: 'Bulan', type: 'select', options: MONTHS_LIST, required: true },
+            { name: 'tarikh', label: 'Tarikh', type: 'date', required: true },
+            { name: 'hari', label: 'Hari', type: 'select', options: DAYS_LIST, required: true },
+            { name: 'dewanMakan', label: 'Dewan Makan', type: 'text', required: true },
+            { name: 'pemeriksaanPagi', label: 'Pemeriksaan Pagi', type: 'text', required: true },
+            { name: 'prepMalam', label: 'Prep Malam', type: 'text', required: true }
+          ]
+        },
+        '3.1': {
+          title: 'Laporan Harian Warden',
+          columns: [
+            { key: '_th', label: 'TARIKH / HARI', compute: r => `${r.tarikh || '-'} (${r.hari || '-'})` },
+            { key: 'wardenBertugas', label: 'WARDEN BERTUGAS' },
+            { key: 'kebersihanBilik', label: 'KEBERSIHAN BILIK' },
+            { key: 'dewanMakan', label: 'DEWAN MAKAN' },
+            { key: 'keselamatan', label: 'KESELAMATAN' },
+            { key: 'disiplin', label: 'DISIPLIN' },
+            { key: 'catatan', label: 'CATATAN' }
+          ],
+          fields: [
+            { name: 'bulan', label: 'Bulan', type: 'select', options: MONTHS_LIST, required: true },
+            { name: 'minggu', label: 'Minggu', type: 'select', options: WEEKS_LIST, required: true },
+            { name: 'tarikh', label: 'Tarikh', type: 'date', required: true },
+            { name: 'hari', label: 'Hari', type: 'select', options: DAYS_LIST, required: true },
+            { name: 'wardenBertugas', label: 'Warden Bertugas', type: 'select', options: staffNames, required: true },
+            { name: 'kebersihanBilik', label: 'Kebersihan Bilik', type: 'select', options: RATING_OPTIONS, required: true },
+            { name: 'dewanMakan', label: 'Dewan Makan', type: 'select', options: RATING_OPTIONS, required: true },
+            { name: 'keselamatan', label: 'Keselamatan', type: 'select', options: RATING_OPTIONS, required: true },
+            { name: 'disiplin', label: 'Disiplin', type: 'select', options: RATING_OPTIONS, required: true },
+            { name: 'catatan', label: 'Catatan', type: 'text', span: 'sm:col-span-2' }
+          ]
+        },
+        '3.2': {
+          title: 'Rekod Roll Call Kehadiran',
+          columns: [
+            { key: '_th', label: 'TARIKH / HARI', compute: r => `${r.tarikh || '-'} (${r.hari || '-'})` },
+            { key: 'masa', label: 'MASA' },
+            { key: 'warden', label: 'WARDEN' },
+            { key: 'hadirSepatutnya', label: 'HADIR / SEPATUTNYA' },
+            { key: 'tidakHadir', label: 'TIDAK HADIR' },
+            { key: 'sebab', label: 'SEBAB TIDAK HADIR' },
+            { key: 'taklimat', label: 'KANDUNGAN TAKLIMAT' }
+          ],
+          fields: [
+            { name: 'tarikh', label: 'Tarikh', type: 'date', required: true },
+            { name: 'hari', label: 'Hari', type: 'select', options: DAYS_LIST, required: true },
+            { name: 'masa', label: 'Masa', type: 'text', required: true },
+            { name: 'warden', label: 'Warden', type: 'text', required: true },
+            { name: 'hadirSepatutnya', label: 'Hadir / Sepatutnya', type: 'text', required: true },
+            { name: 'tidakHadir', label: 'Tidak Hadir', type: 'text', required: true },
+            { name: 'sebab', label: 'Sebab Tidak Hadir', type: 'text' },
+            { name: 'taklimat', label: 'Kandungan Taklimat', type: 'text', span: 'sm:col-span-2' }
+          ]
+        },
+        '3.3': {
+          title: 'Kebajikan & Kesihatan',
+          columns: [
+            { key: '_th', label: 'TARIKH / HARI', compute: r => `${r.tarikh || '-'} (${r.hari || '-'})` },
+            { key: 'masa', label: 'MASA' },
+            { key: 'wardenPic', label: 'WARDEN / PIC' },
+            { key: 'namaMurid', label: 'NAMA MURID' },
+            { key: 'bilik', label: 'BILIK' },
+            { key: 'kelas', label: 'KELAS' },
+            { key: 'sukan', label: 'SUKAN' },
+            { key: 'simptom', label: 'SIMPTOM / KES' },
+            { key: 'tindakanRawatan', label: 'TINDAKAN RAWATAN' },
+            { key: 'statusSemasa', label: 'STATUS SEMASA' }
+          ],
+          fields: [
+            { name: 'tarikh', label: 'Tarikh', type: 'date', required: true },
+            { name: 'hari', label: 'Hari', type: 'select', options: DAYS_LIST, required: true },
+            { name: 'masa', label: 'Masa', type: 'text', required: true },
+            { name: 'wardenPic', label: 'Warden / PIC', type: 'select', options: staffNames, required: true },
+            { name: 'namaMurid', label: 'Nama Murid', type: 'text', required: true },
+            { name: 'bilik', label: 'Bilik', type: 'select', options: ALL_ROOMS, required: true },
+            { name: 'kelas', label: 'Kelas', type: 'select', options: CLASSES_LIST, required: true },
+            { name: 'sukan', label: 'Sukan', type: 'select', options: SPORTS_LIST, required: true },
+            { name: 'simptom', label: 'Simptom / Kes', type: 'text', required: true },
+            { name: 'tindakanRawatan', label: 'Tindakan Rawatan', type: 'text', required: true },
+            { name: 'statusSemasa', label: 'Status Semasa', type: 'text', span: 'sm:col-span-2', required: true }
+          ]
+        },
+        '3.4': {
+          title: 'Laporan Prep Malam',
+          columns: [
+            { key: '_th', label: 'TARIKH / HARI', compute: r => `${r.tarikh || '-'} (${r.hari || '-'})` },
+            { key: 'warden', label: 'WARDEN' },
+            { key: 'hadirSepatutnya', label: 'HADIR SEPATUTNYA' },
+            { key: 'tidakHadir', label: 'TIDAK HADIR' },
+            { key: 'suasanaPrep', label: 'SUASANA PREP' },
+            { key: 'catatanWarden', label: 'CATATAN WARDEN' }
+          ],
+          fields: [
+            { name: 'tarikh', label: 'Tarikh', type: 'date', required: true },
+            { name: 'hari', label: 'Hari', type: 'select', options: DAYS_LIST, required: true },
+            { name: 'warden', label: 'Warden', type: 'select', options: staffNames, required: true },
+            { name: 'hadirSepatutnya', label: 'Hadir Sepatutnya', type: 'text', required: true },
+            { name: 'tidakHadir', label: 'Tidak Hadir', type: 'text', required: true },
+            { name: 'suasanaPrep', label: 'Suasana Prep', type: 'text', required: true },
+            { name: 'catatanWarden', label: 'Catatan Warden', type: 'text', span: 'sm:col-span-2' }
+          ]
+        },
+        '4.1': {
+          title: 'Aduan Kerosakan Asrama',
+          columns: [
+            { key: '_th', label: 'TARIKH / HARI', compute: r => `${r.tarikh || '-'} (${r.hari || '-'})` },
+            { key: 'namaPengadu', label: 'NAMA PENGADU' },
+            { key: 'lokasi', label: 'LOKASI' },
+            { key: 'kerosakan', label: 'KEROSAKAN' },
+            { key: 'statusPembaikan', label: 'STATUS PEMBAIKAN' },
+            { key: 'catatan', label: 'CATATAN' }
+          ],
+          fields: [
+            { name: 'tarikh', label: 'Tarikh', type: 'date', required: true },
+            { name: 'hari', label: 'Hari', type: 'select', options: DAYS_LIST, required: true },
+            { name: 'namaPengadu', label: 'Nama Pengadu', type: 'text', required: true },
+            { name: 'lokasi', label: 'Lokasi', type: 'text', required: true },
+            { name: 'kerosakan', label: 'Kerosakan', type: 'text', required: true },
+            { name: 'statusPembaikan', label: 'Status Pembaikan', type: 'select', options: REPAIR_STATUS_OPTIONS, required: true },
+            { name: 'catatan', label: 'Catatan', type: 'text', span: 'sm:col-span-2' }
+          ]
+        },
+        '4.2': {
+          title: 'Rekod Kes Kecemasan / Disiplin Khas',
+          columns: [
+            { key: '_th', label: 'TARIKH / HARI', compute: r => `${r.tarikh || '-'} (${r.hari || '-'})` },
+            { key: 'namaMurid', label: 'NAMA MURID' },
+            { key: 'bilik', label: 'BILIK' },
+            { key: 'kelas', label: 'KELAS' },
+            { key: 'sukan', label: 'SUKAN' },
+            { key: 'jenisKes', label: 'JENIS KES' },
+            { key: 'tindakanWarden', label: 'TINDAKAN WARDEN' }
+          ],
+          fields: [
+            { name: 'tarikh', label: 'Tarikh', type: 'date', required: true },
+            { name: 'hari', label: 'Hari', type: 'select', options: DAYS_LIST, required: true },
+            { name: 'namaMurid', label: 'Nama Murid', type: 'text', required: true },
+            { name: 'bilik', label: 'Bilik', type: 'select', options: ALL_ROOMS, required: true },
+            { name: 'kelas', label: 'Kelas', type: 'select', options: CLASSES_LIST, required: true },
+            { name: 'sukan', label: 'Sukan', type: 'select', options: SPORTS_LIST, required: true },
+            { name: 'jenisKes', label: 'Jenis Kes', type: 'text', required: true },
+            { name: 'tindakanWarden', label: 'Tindakan Warden', type: 'text', required: true }
+          ]
+        },
+        '4.3': {
+          title: 'Talian Kecemasan',
+          columns: [],
+          fields: [
+            { name: 'kategori', label: 'Kategori Talian (Tag)', type: 'text', required: true },
+            { name: 'agensi', label: 'Nama Agensi / Pegawai', type: 'text', required: true },
+            { name: 'alamat', label: 'Keterangan / Alamat', type: 'text', span: 'sm:col-span-2', required: true },
+            { name: 'telefon', label: 'Nombor Telefon', type: 'text', required: true }
+          ]
+        }
+      };
+      return schemas[subId] || { title: 'Rekod', columns: [], fields: [] };
+    }
+
+    /*************************************************************************
+     * FUNGSI GLOBAL MODAL BERPUSAT (#record-modal) — STABIL UNTUK SEMUA MODUL
+     *************************************************************************/
+    function buildWeekDatesMap(startDateStr) {
+      const base = startDateStr ? new Date(startDateStr + 'T00:00:00') : new Date();
+      const map = {};
+      DAYS_LIST.forEach((day, idx) => {
+        const d = new Date(base);
+        d.setDate(base.getDate() + idx);
+        map[day] = d.toISOString().slice(0, 10);
+      });
+      return map;
+    }
+
+    function openWeekly23Modal(record) {
+      const modal = document.getElementById('record-modal');
+      const titleEl = document.getElementById('recordModalTitle');
+      const fieldsEl = document.getElementById('recordModalFields');
+
+      modalState = { subId: '2.3', editId: record ? record.id : null };
+      titleEl.textContent = record
+        ? 'Sunting Jadual Mingguan Pengawas (2.3)'
+        : 'Isi Jadual Mingguan Pengawas (Isnin – Ahad)';
+
+      const bulanVal = record?.bulan || (filters.bulan !== 'Semua Bulan' ? filters.bulan : MONTHS_LIST[0]);
+      const mingguVal = record?.minggu || (filters.minggu !== 'Semua Minggu' ? filters.minggu : WEEKS_LIST[0]);
+      const tarikhMulaVal = record?.tarikhMula || '2027-01-04';
+      const datesMap = buildWeekDatesMap(tarikhMulaVal);
+      const hariData = record?.hariData || {};
+      const isnin = hariData['Isnin'] || {};
+      const ahad = hariData['Ahad'] || {};
+
+      fieldsEl.innerHTML = `
+        <div>
+          <label class="block text-xs font-bold text-navy mb-1">Bulan</label>
+          <select name="bulan" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium outline-none">
+            ${MONTHS_LIST.map(m => `<option value="${m}" ${m === bulanVal ? 'selected' : ''}>${m}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-navy mb-1">Minggu</label>
+          <select name="minggu" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium outline-none">
+            ${WEEKS_LIST.map(w => `<option value="${w}" ${w === mingguVal ? 'selected' : ''}>${w}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-navy mb-1">Tarikh Isnin</label>
+          <input type="date" id="week23StartDate" name="tarikhMula" value="${escapeHtml(tarikhMulaVal)}" onchange="window.syncWeek23Dates()" required
+                 class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-navy mb-1">Tarikh Ahad (Automatik)</label>
+          <input type="date" id="week23EndDate" name="tarikhAhad" value="${escapeHtml(ahad.tarikh || datesMap['Ahad'])}"
+                 class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-medium outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-navy mb-1">Dewan Makan</label>
+          <input type="text" name="dewanMakan" value="${escapeHtml(isnin.dewanMakan && isnin.dewanMakan !== '-' ? isnin.dewanMakan : (ahad.dewanMakan || ''))}" placeholder="Nama pengawas bertugas..."
+                 class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-navy mb-1">Pemeriksaan Pagi</label>
+          <input type="text" name="pemeriksaanPagi" value="${escapeHtml(isnin.pemeriksaanPagi && isnin.pemeriksaanPagi !== '-' ? isnin.pemeriksaanPagi : (ahad.pemeriksaanPagi || ''))}" placeholder="Nama pengawas bertugas..."
+                 class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium outline-none" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold text-navy mb-1">Prep Malam</label>
+          <input type="text" name="prepMalam" value="${escapeHtml(isnin.prepMalam && isnin.prepMalam !== '-' ? isnin.prepMalam : (ahad.prepMalam || ''))}" placeholder="Nama pengawas bertugas..."
+                 class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium outline-none" />
+        </div>`;
+
+      modal.classList.remove('hidden');
+    }
+
+    window.syncWeek23Dates = function () {
+      const startInput = document.getElementById('week23StartDate');
+      const endInput = document.getElementById('week23EndDate');
+      if (!startInput || !endInput) return;
+      const map = buildWeekDatesMap(startInput.value);
+      if (map['Ahad']) endInput.value = map['Ahad'];
+    };
+
+    window.openAddRecordModal = function (forcedSubId) {
+      const subId = forcedSubId || activeSubmoduleId;
+      if (!subId || subId === 'dash') return;
+      if (subId === '2.3') {
+        openWeekly23Modal(null);
+        return;
+      }
+      modalState = { subId, editId: null };
+      openCentralModal(subId, null);
+    };
+
+    window.openEditRecordModal = function (subId, id) {
+      const targetSub = subId || activeSubmoduleId;
+      const list = appData[targetSub] || [];
+      const rec = list.find(r => r.id === id);
+      if (!rec) {
+        showToast('Rekod tidak ditemui.', 'error');
+        return;
+      }
+      if (targetSub === '2.3') {
+        openWeekly23Modal(rec);
+        return;
+      }
+      modalState = { subId: targetSub, editId: id };
+      openCentralModal(targetSub, rec);
+    };
+
+    function openCentralModal(subId, record) {
+      const schema = getSubmoduleSchema(subId);
+      const modal = document.getElementById('record-modal');
+      const titleEl = document.getElementById('recordModalTitle');
+      const fieldsEl = document.getElementById('recordModalFields');
+
+      titleEl.textContent = record
+        ? `Sunting Rekod — ${schema.title} (${subId})`
+        : `Tambah Rekod — ${schema.title} (${subId})`;
+
+      fieldsEl.innerHTML = schema.fields.map(f => {
+        const defaultVal = f.type === 'date'
+          ? new Date().toISOString().slice(0, 10)
+          : (f.options ? f.options[0] : '');
+        const val = record ? (record[f.name] ?? '') : defaultVal;
+        const spanClass = f.span || '';
+        const reqAttr = f.required ? 'required' : '';
+
+        if (f.type === 'select') {
+          return `
+            <div class="${spanClass}">
+              <label class="block text-xs font-bold text-navy mb-1">${escapeHtml(f.label)}</label>
+              <select name="${escapeHtml(f.name)}" ${reqAttr}
+                      class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-navy focus:ring-2 focus:ring-gold/40 outline-none">
+                ${f.options.map(opt => `<option value="${escapeHtml(opt)}" ${String(opt) === String(val) ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
+              </select>
+            </div>`;
+        }
+
+        return `
+          <div class="${spanClass}">
+            <label class="block text-xs font-bold text-navy mb-1">${escapeHtml(f.label)}</label>
+            <input type="${escapeHtml(f.type || 'text')}" name="${escapeHtml(f.name)}" value="${escapeHtml(val)}" ${reqAttr}
+                   class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-navy focus:ring-2 focus:ring-gold/40 outline-none" />
+          </div>`;
+      }).join('');
+
+      modal.classList.remove('hidden');
+    }
+
+    window.closeRecordModal = function () {
+      document.getElementById('record-modal').classList.add('hidden');
+      modalState = { subId: null, editId: null };
+    };
+
+    window.saveRecordForm = function (event) {
+      event.preventDefault();
+      try {
+        const subId = modalState.subId || activeSubmoduleId;
+        if (!subId || subId === 'dash') return;
+
+        const fd = new FormData(event.target);
+
+        if (subId === '2.3') {
+          const tarikhMula = fd.get('tarikhMula');
+          const tarikhAhad = fd.get('tarikhAhad');
+          const datesMap = buildWeekDatesMap(tarikhMula);
+          const existing = modalState.editId
+            ? (appData['2.3'] || []).find(r => r.id === modalState.editId)?.hariData || {}
+            : {};
+
+          const dewanVal = (fd.get('dewanMakan') || '').trim() || '-';
+          const pagiVal = (fd.get('pemeriksaanPagi') || '').trim() || '-';
+          const prepVal = (fd.get('prepMalam') || '').trim() || '-';
+
+          const hariData = {};
+          DAYS_LIST.forEach((day) => {
+            const prev = existing[day] || {};
+            hariData[day] = {
+              tarikh: day === 'Ahad' ? (tarikhAhad || datesMap[day] || '') : (datesMap[day] || prev.tarikh || ''),
+              dewanMakan: dewanVal,
+              pemeriksaanPagi: pagiVal,
+              prepMalam: prepVal
+            };
+          });
+
+          const weeklyObj = {
+            bulan: fd.get('bulan'),
+            minggu: fd.get('minggu'),
+            tarikhMula,
+            hariData
+          };
+          if (!Array.isArray(appData['2.3'])) appData['2.3'] = [];
+          if (modalState.editId) {
+            const idx = appData['2.3'].findIndex(r => r.id === modalState.editId);
+            if (idx !== -1) appData['2.3'][idx] = { ...appData['2.3'][idx], ...weeklyObj };
+            showToast('Jadual mingguan pengawas dikemas kini!');
+          } else {
+            appData['2.3'].push({ id: generateId('pgw'), ...weeklyObj });
+            showToast('Jadual mingguan pengawas disimpan!');
+          }
+          window.closeRecordModal();
+          saveData();
+          renderActiveView();
+          return;
+        }
+
+        const obj = Object.fromEntries(fd.entries());
+
+        if (!obj.bulan && obj.tarikh) {
+          obj.bulan = getMonthFromDate(obj.tarikh);
+        }
+
+        if (!Array.isArray(appData[subId])) appData[subId] = [];
+
+        if (modalState.editId) {
+          const idx = appData[subId].findIndex(r => r.id === modalState.editId);
+          if (idx !== -1) {
+            appData[subId][idx] = { ...appData[subId][idx], ...obj };
+          }
+          showToast('Rekod berjaya dikemas kini!');
+        } else {
+          appData[subId].push({ id: generateId(subId.replace('.', '')), ...obj });
+          showToast('Rekod baharu berjaya disimpan!');
+        }
+
+        window.closeRecordModal();
+        saveData();
+        renderActiveView();
+      } catch (err) {
+        console.error('Ralat saveRecordForm:', err);
+        showToast('Gagal menyimpan rekod.', 'error');
+      }
+    };
+
+    window.deleteRecord = function (subId, id) {
+      pendingDelete = { subId, id };
+      document.getElementById('confirmDeleteModal').classList.remove('hidden');
+    };
+
+    window.cancelDelete = function () {
+      pendingDelete = { subId: null, id: null };
+      document.getElementById('confirmDeleteModal').classList.add('hidden');
+    };
+
+    window.confirmExecuteDelete = function () {
+      if (pendingDelete.subId && pendingDelete.id) {
+        appData[pendingDelete.subId] = (appData[pendingDelete.subId] || []).filter(r => r.id !== pendingDelete.id);
+        saveData();
+        renderActiveView();
+        showToast('Rekod berjaya dipadam!');
+      }
+      window.cancelDelete();
+    };
+
+    /*************************************************************************
+     * NAVIGASI & PENAPIS
+     *************************************************************************/
+    window.selectModule = function (modId) {
+      activeModuleId = modId;
+      const mod = MODULES_CONFIG.find(m => m.id === modId) || MODULES_CONFIG[0];
+      activeSubmoduleId = mod.submodules[0].id;
+      renderNavigation();
+      renderActiveView();
+    };
+
+    window.selectSubmodule = function (subId) {
+      activeSubmoduleId = subId;
+      renderNavigation();
+      renderActiveView();
+    };
+
+    window.jumpToSubmodule = function (modId, subId) {
+      activeModuleId = modId;
+      activeSubmoduleId = subId;
+      renderNavigation();
+      renderActiveView();
+    };
+
+    function renderNavigation() {
+      const modContainer = document.getElementById('moduleTabs');
+      modContainer.innerHTML = MODULES_CONFIG.map(m => {
+        const active = m.id === activeModuleId;
+        return `
+          <button type="button" onclick="window.selectModule('${escapeHtml(m.id)}')"
+                  class="whitespace-nowrap px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${active
+                    ? 'bg-gold text-navy shadow'
+                    : 'text-slate-200 hover:bg-white/10'}">
+            ${escapeHtml(m.label)}
+          </button>`;
+      }).join('');
+
+      const subContainer = document.getElementById('submoduleTabs');
+      const currentMod = MODULES_CONFIG.find(m => m.id === activeModuleId) || MODULES_CONFIG[0];
+      if (activeModuleId === 'dashboard') {
+        subContainer.innerHTML = '';
+      } else {
+        subContainer.innerHTML = currentMod.submodules.map(s => {
+          const active = s.id === activeSubmoduleId;
+          return `
+            <button type="button" onclick="window.selectSubmodule('${escapeHtml(s.id)}')"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${active
+                      ? 'bg-navy text-white border-navy shadow'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">
+              ${escapeHtml(s.label)}
+            </button>`;
+        }).join('');
+      }
+    }
+
+    function renderFiltersForSubmodule(container, subId) {
+      const needMonth = ['1.2', '1.3', '2.3', '3.1', '3.2', '3.3', '3.4', '4.1', '4.2'].includes(subId);
+      const needWeek = ['1.6', '2.3', '3.1', '3.2', '3.4'].includes(subId);
+      const needRoom = subId === '1.5';
+      const needAsrama = subId === '2.1';
+
+      let html = '';
+      if (needMonth) {
+        html += `<select onchange="window.updateFilter('bulan', this.value)" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy outline-none">
+          <option value="Semua Bulan" ${filters.bulan === 'Semua Bulan' ? 'selected' : ''}>Semua Bulan</option>
+          ${MONTHS_LIST.map(m => `<option value="${m}" ${filters.bulan === m ? 'selected' : ''}>${m}</option>`).join('')}
+        </select>`;
+      }
+      if (needWeek) {
+        html += `<select onchange="window.updateFilter('minggu', this.value)" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy outline-none">
+          <option value="Semua Minggu" ${filters.minggu === 'Semua Minggu' ? 'selected' : ''}>Semua Minggu</option>
+          ${WEEKS_LIST.map(w => `<option value="${w}" ${filters.minggu === w ? 'selected' : ''}>${w}</option>`).join('')}
+        </select>`;
+      }
+      if (needRoom) {
+        html += `<select onchange="window.updateFilter('bilik', this.value)" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy outline-none">
+          <option value="Semua Bilik" ${filters.bilik === 'Semua Bilik' ? 'selected' : ''}>Semua Bilik</option>
+          ${ALL_ROOMS.map(r => `<option value="${r}" ${filters.bilik === r ? 'selected' : ''}>${r}</option>`).join('')}
+        </select>`;
+      }
+      if (needAsrama) {
+        html += `<select onchange="window.updateFilter('asrama', this.value)" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy outline-none">
+          <option value="Semua Asrama" ${filters.asrama === 'Semua Asrama' ? 'selected' : ''}>Semua Asrama</option>
+          ${Object.keys(ROOM_GROUPS).map(g => `<option value="${g}" ${filters.asrama === g ? 'selected' : ''}>${g}</option>`).join('')}
+        </select>`;
+      }
+      container.innerHTML = html;
+    }
+
+    window.updateFilter = function (key, value) {
+      filters[key] = value;
+      renderActiveView();
+    };
+
+    function getFilteredRecords(subId) {
+      const list = Array.isArray(appData[subId]) ? appData[subId] : [];
+      return list.filter(r => {
+        if (['1.2', '1.3', '2.3', '3.1', '3.2', '3.3', '3.4', '4.1', '4.2'].includes(subId)) {
+          if (filters.bulan !== 'Semua Bulan') {
+            const m = r.bulan || getMonthFromDate(r.tarikh);
+            if (m !== filters.bulan) return false;
+          }
+        }
+        if (['1.6', '2.3', '3.1', '3.2', '3.4'].includes(subId) && filters.minggu !== 'Semua Minggu') {
+          if (r.minggu && r.minggu !== filters.minggu) return false;
+        }
+        if (subId === '1.5' && filters.bilik !== 'Semua Bilik') {
+          if (r.bilik !== filters.bilik) return false;
+        }
+        if (subId === '2.1' && filters.asrama !== 'Semua Asrama') {
+          const validRooms = ROOM_GROUPS[filters.asrama] || [];
+          if (!validRooms.includes(r.bilik)) return false;
+        }
+        return true;
+      });
+    }
+
+    /*************************************************************************
+     * IMPORT CSV & EKSPORT JSON
+     *************************************************************************/
+    window.exportSubmoduleJson = function () {
+      const subId = activeSubmoduleId;
+      const payload = {
+        sistem: 'asrama-smktj-v4',
+        submodul: subId,
+        dieksportPada: new Date().toISOString(),
+        data: appData[subId] || []
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `asrama-smktj-${subId}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`JSON submodul ${subId} berjaya dieksport.`);
+    };
+
+    window.triggerCsvImport = function () {
+      const inp = document.getElementById('csvImportInput');
+      if (inp) {
+        inp.value = '';
+        inp.click();
+      }
+    };
+
+    window.handleCsvImport = function (event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const subId = activeSubmoduleId;
+      const schema = getSubmoduleSchema(subId);
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const lines = String(e.target.result || '').split(/\r?\n/).filter(l => l.trim());
+          if (lines.length < 2) {
+            showToast('Fail CSV kosong atau tiada baris data.', 'error');
+            return;
+          }
+          const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+          const fieldNames = schema.fields.map(f => f.name);
+          const imported = [];
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+            const rec = { id: generateId(subId.replace('.', '')) };
+            headers.forEach((h, idx) => {
+              const key = fieldNames.includes(h) ? h : h;
+              rec[key] = cols[idx] ?? '';
+            });
+            imported.push(rec);
+          }
+          appData[subId] = [...(appData[subId] || []), ...imported];
+          saveData();
+          renderActiveView();
+          showToast(`${imported.length} rekod CSV berjaya diimport ke ${subId}.`);
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal memproses fail CSV.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    /*************************************************************************
+     * PAPARAN UTAMA (DASHBOARD, 1.6, 2.3, 4.3, & JADUAL STANDARD)
+     *************************************************************************/
+    function renderActiveView() {
+      const currentMod = MODULES_CONFIG.find(m => m.id === activeModuleId) || MODULES_CONFIG[0];
+      const currentSub = currentMod.submodules.find(s => s.id === activeSubmoduleId) || currentMod.submodules[0];
+
+      document.getElementById('viewTitle').textContent = currentSub.title;
+      document.getElementById('viewSubtitle').textContent = currentSub.subtitle;
+      document.getElementById('printSubmoduleTitle').textContent = `${currentMod.label} — ${currentSub.title}`;
+      document.getElementById('printMetaLine').textContent = `Tarikh Cetakan: ${new Date().toLocaleDateString('ms-MY')} • Dicetak oleh: ${currentUser ? currentUser.name : '-'}`;
+
+      const stdRow = document.getElementById('standardActionRow');
+      const controls = document.getElementById('viewControls');
+      controls.innerHTML = '';
+
+      if (activeSubmoduleId === 'dash') {
+        stdRow.classList.add('hidden');
+        renderDashboard(controls);
+        return;
+      }
+      if (activeSubmoduleId === '1.6') {
+        stdRow.classList.add('hidden');
+        renderFiltersForSubmodule(controls, '1.6');
+        controls.innerHTML += `
+          <button type="button" onclick="window.openAddRecordModal('1.6')" class="px-4 py-2 rounded-xl text-xs font-bold bg-navy hover:bg-navy-light text-white shadow cursor-pointer">+ Tambah Menu</button>
+          <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gold hover:bg-gold-light text-navy shadow cursor-pointer">Cetak</button>`;
+        renderMenu16();
+        return;
+      }
+      if (activeSubmoduleId === '2.3') {
+        stdRow.classList.add('hidden');
+        renderFiltersForSubmodule(controls, '2.3');
+        controls.innerHTML += `
+          <button type="button" onclick="window.openAddRecordModal('2.3')" class="px-4 py-2 rounded-xl text-xs font-bold bg-navy hover:bg-navy-light text-white shadow cursor-pointer">+ Isi Jadual Mingguan</button>
+          <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gold hover:bg-gold-light text-navy shadow cursor-pointer">Cetak Rasmi</button>`;
+        renderWeekly23();
+        return;
+      }
+      if (activeSubmoduleId === '4.3') {
+        stdRow.classList.add('hidden');
+        controls.innerHTML = `
+          <button type="button" onclick="window.openAddRecordModal('4.3')" class="px-4 py-2 rounded-xl text-xs font-bold bg-navy hover:bg-navy-light text-white shadow cursor-pointer">+ Tambah Talian</button>
+          <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gold hover:bg-gold-light text-navy shadow cursor-pointer">Cetak</button>`;
+        renderEmergency43();
+        return;
+      }
+
+      stdRow.classList.remove('hidden');
+      renderFiltersForSubmodule(controls, activeSubmoduleId);
+      renderStandardTable(activeSubmoduleId);
+    }
+
+    function renderWeekly23() {
+      const weeks = getFilteredRecords('2.3');
+      if (weeks.length === 0) {
+        document.getElementById('dataDisplayArea').innerHTML =
+          '<p class="text-xs text-slate-500 text-center py-8">Tiada jadual mingguan sepadan. Klik <strong>"+ Isi Jadual Mingguan"</strong> untuk menambah rekod minggu.</p>';
+        return;
+      }
+
+      const bodyHtml = weeks.map((w, idx) => {
+        const startMap = buildWeekDatesMap(w.tarikhMula);
+        const startD = startMap['Isnin'] || w.tarikhMula || '-';
+        const endD = startMap['Ahad'] || '-';
+        const hariData = w.hariData || {};
+        const sample = hariData['Isnin'] || {};
+        const summarize = (key) => {
+          const vals = DAYS_LIST.map(d => (hariData[d]?.[key] || '').trim()).filter(v => v && v !== '-');
+          if (vals.length === 0) return '-';
+          const unique = [...new Set(vals)];
+          return unique.join(' / ');
+        };
+        const dewan = sample.dewanMakan && sample.dewanMakan !== '-' ? summarize('dewanMakan') : summarize('dewanMakan');
+        const pagi = sample.pemeriksaanPagi && sample.pemeriksaanPagi !== '-' ? summarize('pemeriksaanPagi') : summarize('pemeriksaanPagi');
+        const prep = sample.prepMalam && sample.prepMalam !== '-' ? summarize('prepMalam') : summarize('prepMalam');
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="px-3 py-3 text-xs font-bold text-navy border-t border-slate-200 text-center">${idx + 1}</td>
+            <td class="px-3 py-3 text-xs font-bold text-navy border-t border-slate-200 whitespace-nowrap">
+              ${escapeHtml(w.bulan || '')} • ${escapeHtml(w.minggu || '')}
+              <div class="text-[11px] font-medium text-slate-500 mt-0.5">${escapeHtml(startD)} – ${escapeHtml(endD)} (Isnin – Ahad)</div>
+            </td>
+            <td class="px-3 py-3 text-xs text-slate-800 border-t border-slate-200">${escapeHtml(dewan)}</td>
+            <td class="px-3 py-3 text-xs text-slate-800 border-t border-slate-200">${escapeHtml(pagi)}</td>
+            <td class="px-3 py-3 text-xs text-slate-800 border-t border-slate-200">${escapeHtml(prep)}</td>
+            <td class="px-3 py-3 border-t border-slate-200 text-center whitespace-nowrap no-print">
+              <div class="inline-flex gap-1.5">
+                <button type="button" onclick="window.openEditRecordModal('2.3','${escapeHtml(w.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400 hover:bg-amber-500 text-navy cursor-pointer">Sunting</button>
+                <button type="button" onclick="window.deleteRecord('2.3','${escapeHtml(w.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Padam</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+
+      document.getElementById('dataDisplayArea').innerHTML = `
+        <div class="overflow-x-auto table-scroll rounded-2xl border border-slate-200">
+          <table class="min-w-full border-collapse">
+            <thead class="bg-navy text-white">
+              <tr>
+                <th class="px-3 py-3 text-center text-[11px] font-extrabold uppercase w-12">BIL</th>
+                <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase whitespace-nowrap">MINGGU &amp; TARIKH (ISNIN – AHAD)</th>
+                <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase">DEWAN MAKAN</th>
+                <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase">PEMERIKSAAN PAGI</th>
+                <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase">PREP MALAM</th>
+                <th class="px-3 py-3 text-center text-[11px] font-extrabold uppercase no-print">TINDAKAN</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white">${bodyHtml}</tbody>
+          </table>
+        </div>
+        <p class="mt-2.5 text-[11px] text-slate-500 font-medium no-print">Jumlah minggu dipaparkan: <span class="font-bold text-navy">${weeks.length}</span></p>`;
+    }
+
+    function renderDashboard(controls) {
+      controls.innerHTML = `<button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl text-xs font-bold bg-gold hover:bg-gold-light text-navy shadow cursor-pointer">Cetak Rasmi Dashboard</button>`;
+
+      const totalStaf = (appData['1.1'] || []).length;
+      const totalPenghuni = (appData['1.5'] || []).length;
+      const aduanAktif = (appData['4.1'] || []).filter(r => r.statusPembaikan !== 'Sudah Dibaiki').length;
+      const kesKesihatan = (appData['3.3'] || []).length;
+      const kesDisiplin = (appData['4.2'] || []).length;
+      const menuList = appData['1.6'] || [];
+      const todayDay = DAYS_LIST[(new Date().getDay() + 6) % 7];
+      const todayMenu = menuList.find(m => m.hari === todayDay) || menuList[0];
+      const emergencyList = (appData['4.3'] || []).slice(0, 4);
+
+      const kpis = [
+        { label: 'Bilik Rasmi Asrama', val: '24', sub: 'Aspura 12 • Aspuri 12', border: 'border-navy' },
+        { label: 'Penghuni Berdaftar', val: totalPenghuni, sub: 'Submodul 1.5', border: 'border-gold' },
+        { label: 'Staf & Warden', val: totalStaf, sub: 'Submodul 1.1', border: 'border-sky-600' },
+        { label: 'Aduan Kerosakan Aktif', val: aduanAktif, sub: 'Submodul 4.1', border: 'border-amber-500' },
+        { label: 'Rekod Kesihatan', val: kesKesihatan, sub: 'Submodul 3.3', border: 'border-emerald-600' },
+        { label: 'Kes Disiplin / Khas', val: kesDisiplin, sub: 'Submodul 4.2', border: 'border-rose-600' }
+      ];
+
+      document.getElementById('dataDisplayArea').innerHTML = `
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
+          ${kpis.map(k => `
+            <div class="rounded-2xl bg-slate-50 border-t-4 ${k.border} p-4 shadow-sm">
+              <p class="text-[11px] font-bold text-slate-500">${escapeHtml(k.label)}</p>
+              <p class="text-2xl font-extrabold text-navy mt-1">${escapeHtml(k.val)}</p>
+              <p class="text-[10px] font-semibold text-slate-400 mt-0.5">${escapeHtml(k.sub)}</p>
+            </div>`).join('')}
+        </div>
+
+        <h3 class="text-sm font-extrabold text-navy mb-3">Pintasan Pantas Modul</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6 no-print">
+          <button type="button" onclick="window.jumpToSubmodule('m1','1.1')" class="text-left p-4 rounded-2xl border border-slate-200 hover:border-navy hover:bg-slate-50 transition cursor-pointer">
+            <p class="text-xs font-extrabold text-navy">Modul 01: Pengurusan Asas</p>
+            <p class="text-[11px] text-slate-500 mt-1">Staf, Jadual, Enrolmen &amp; Menu</p>
+          </button>
+          <button type="button" onclick="window.jumpToSubmodule('m2','2.1')" class="text-left p-4 rounded-2xl border border-slate-200 hover:border-navy hover:bg-slate-50 transition cursor-pointer">
+            <p class="text-xs font-extrabold text-navy">Modul 02: Kepimpinan Murid</p>
+            <p class="text-[11px] text-slate-500 mt-1">Ketua Bilik, AJK &amp; Pengawas</p>
+          </button>
+          <button type="button" onclick="window.jumpToSubmodule('m3','3.1')" class="text-left p-4 rounded-2xl border border-slate-200 hover:border-navy hover:bg-slate-50 transition cursor-pointer">
+            <p class="text-xs font-extrabold text-navy">Modul 03: Harian &amp; Kesihatan</p>
+            <p class="text-[11px] text-slate-500 mt-1">Laporan, Roll Call, Kesihatan &amp; Prep</p>
+          </button>
+          <button type="button" onclick="window.jumpToSubmodule('m4','4.1')" class="text-left p-4 rounded-2xl border border-slate-200 hover:border-navy hover:bg-slate-50 transition cursor-pointer">
+            <p class="text-xs font-extrabold text-navy">Modul 04: Kecemasan &amp; Aduan</p>
+            <p class="text-[11px] text-slate-500 mt-1">Kerosakan, Disiplin &amp; Direktori</p>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-slate-200 p-4 bg-white">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-extrabold text-navy">Menu Makan (${todayMenu ? escapeHtml(todayMenu.hari) : '-'})</h3>
+              <button type="button" onclick="window.jumpToSubmodule('m1','1.6')" class="text-[11px] font-bold text-navy hover:underline no-print cursor-pointer">Lihat Semua →</button>
+            </div>
+            ${todayMenu ? `
+              <ul class="text-xs space-y-1.5 text-slate-700">
+                <li><strong class="text-navy">Sarapan:</strong> ${escapeHtml(todayMenu.sarapan)}</li>
+                <li><strong class="text-navy">Tengah Hari:</strong> ${escapeHtml(todayMenu.makanTengahHari)}</li>
+                <li><strong class="text-navy">Minum Petang:</strong> ${escapeHtml(todayMenu.minumPetang)}</li>
+                <li><strong class="text-navy">Makan Malam:</strong> ${escapeHtml(todayMenu.makanMalam)}</li>
+                <li><strong class="text-navy">Minum Malam:</strong> ${escapeHtml(todayMenu.minumMalam)}</li>
+              </ul>` : '<p class="text-xs text-slate-400">Tiada menu direkodkan lagi.</p>'}
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 p-4 bg-white">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-extrabold text-navy">Talian Kecemasan Pantas</h3>
+              <button type="button" onclick="window.jumpToSubmodule('m4','4.3')" class="text-[11px] font-bold text-navy hover:underline no-print cursor-pointer">Direktori Penuh →</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${emergencyList.map(t => `
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div class="min-w-0 pr-2">
+                    <p class="text-[10px] font-bold text-navy truncate">${escapeHtml(t.agensi)}</p>
+                    <p class="text-xs font-extrabold text-slate-800">${escapeHtml(t.telefon)}</p>
+                  </div>
+                  <a href="tel:${escapeHtml(t.telefon)}" class="px-2.5 py-1 rounded-lg bg-navy text-gold text-[10px] font-bold shrink-0 no-print">Panggil</a>
+                </div>`).join('')}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderStandardTable(subId) {
+      const schema = getSubmoduleSchema(subId);
+      const rows = getFilteredRecords(subId);
+
+      const headerHtml = `
+        <th class="px-3 py-3 text-center text-[11px] font-extrabold uppercase w-12">BIL</th>
+        ${schema.columns.map(c => `<th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase whitespace-nowrap">${escapeHtml(c.label)}</th>`).join('')}
+        <th class="px-3 py-3 text-center text-[11px] font-extrabold uppercase whitespace-nowrap no-print">TINDAKAN</th>`;
+
+      const bodyHtml = rows.length === 0
+        ? `<tr><td colspan="${schema.columns.length + 2}" class="px-4 py-8 text-center text-xs font-medium text-slate-500">Tiada rekod sepadan. Klik <strong>"+ Tambah Rekod"</strong> untuk menambah data.</td></tr>`
+        : rows.map((r, idx) => {
+            const cells = schema.columns.map(c => {
+              const val = typeof c.compute === 'function' ? c.compute(r) : (r[c.key] ?? '-');
+              return `<td class="px-3 py-3 text-xs text-slate-800 border-t border-slate-200">${escapeHtml(val)}</td>`;
+            }).join('');
+            return `
+              <tr class="hover:bg-slate-50 transition">
+                <td class="px-3 py-3 text-xs font-bold text-navy text-center border-t border-slate-200">${idx + 1}</td>
+                ${cells}
+                <td class="px-3 py-3 border-t border-slate-200 text-center whitespace-nowrap no-print">
+                  <div class="inline-flex gap-1.5">
+                    <button type="button" onclick="window.openEditRecordModal('${escapeHtml(subId)}','${escapeHtml(r.id)}')"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400 hover:bg-amber-500 text-navy cursor-pointer">Sunting</button>
+                    <button type="button" onclick="window.deleteRecord('${escapeHtml(subId)}','${escapeHtml(r.id)}')"
+                            class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Padam</button>
+                  </div>
+                </td>
+              </tr>`;
+          }).join('');
+
+      document.getElementById('dataDisplayArea').innerHTML = `
+        <div class="overflow-x-auto table-scroll rounded-2xl border border-slate-200">
+          <table class="min-w-full border-collapse">
+            <thead class="bg-navy text-white"><tr>${headerHtml}</tr></thead>
+            <tbody class="bg-white">${bodyHtml}</tbody>
+          </table>
+        </div>
+        <p class="mt-2.5 text-[11px] text-slate-500 font-medium no-print">Jumlah rekod dipaparkan: <span class="font-bold text-navy">${rows.length}</span></p>`;
+    }
+
+    function renderMenu16() {
+      const rows = getFilteredRecords('1.6');
+      const bodyHtml = rows.length === 0
+        ? `<tr><td colspan="8" class="px-4 py-8 text-center text-xs text-slate-500">Tiada menu direkodkan. Klik "+ Tambah Menu".</td></tr>`
+        : rows.map(r => `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-3 text-xs font-semibold text-slate-600 border-t border-slate-200">${escapeHtml(r.minggu || 'Minggu 1')}</td>
+              <td class="px-3 py-3 text-xs font-extrabold text-navy border-t border-slate-200">${escapeHtml(r.hari)}</td>
+              <td class="px-3 py-3 text-xs border-t border-slate-200">${escapeHtml(r.sarapan)}</td>
+              <td class="px-3 py-3 text-xs border-t border-slate-200">${escapeHtml(r.makanTengahHari)}</td>
+              <td class="px-3 py-3 text-xs border-t border-slate-200">${escapeHtml(r.minumPetang)}</td>
+              <td class="px-3 py-3 text-xs border-t border-slate-200">${escapeHtml(r.makanMalam)}</td>
+              <td class="px-3 py-3 text-xs border-t border-slate-200">${escapeHtml(r.minumMalam)}</td>
+              <td class="px-3 py-3 border-t border-slate-200 text-center whitespace-nowrap no-print">
+                <div class="inline-flex gap-1.5">
+                  <button type="button" onclick="window.openEditRecordModal('1.6','${escapeHtml(r.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400 hover:bg-amber-500 text-navy cursor-pointer">Sunting</button>
+                  <button type="button" onclick="window.deleteRecord('1.6','${escapeHtml(r.id)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Padam</button>
+                </div>
+              </td>
+            </tr>`).join('');
+
+      document.getElementById('dataDisplayArea').innerHTML = `
+        <div class="overflow-x-auto table-scroll rounded-2xl border border-slate-200">
+          <table class="min-w-full border-collapse">
+            <thead class="bg-navy text-white">
+              <tr>
+                <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase">MINGGU</th>
+                <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase">HARI</th>
+                <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase">SARAPAN</th>
+                <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase">TENGAH HARI</th>
+                <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase">MINUM PETANG</th>
+                <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase">MAKAN MALAM</th>
+                <th class="px-3 py-3 text-left text-[11px] font-extrabold uppercase">MINUM MALAM</th>
+                <th class="px-3 py-3 text-center text-[11px] font-extrabold uppercase no-print">TINDAKAN</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white">${bodyHtml}</tbody>
+          </table>
+        </div>`;
+    }
+
+    function renderEmergency43() {
+      const list = appData['4.3'] || [];
+      document.getElementById('dataDisplayArea').innerHTML = list.length === 0
+        ? '<p class="text-xs text-slate-500 text-center py-8">Tiada talian direkodkan. Klik "+ Tambah Talian".</p>'
+        : `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${list.map(t => `
+              <div class="rounded-2xl border-2 border-navy/20 hover:border-gold bg-white p-5 shadow-sm flex flex-col justify-between gap-4 transition">
+                <div>
+                  <span class="inline-block px-2.5 py-0.5 rounded-full bg-blue-100 text-navy text-[10px] font-extrabold uppercase tracking-wide">${escapeHtml(t.kategori)}</span>
+                  <h3 class="text-base font-extrabold text-navy mt-2">${escapeHtml(t.agensi)}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(t.alamat)}</p>
+                  <p class="text-xl font-extrabold text-navy tracking-wide mt-3">${escapeHtml(t.telefon)}</p>
+                </div>
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+                  <a href="tel:${escapeHtml(t.telefon)}" class="px-3.5 py-1.5 rounded-xl bg-navy hover:bg-navy-light text-gold text-xs font-bold shadow no-print">Panggil</a>
+                </div>
+                <div class="flex justify-end gap-1.5 pt-2 border-t border-slate-100 no-print">
+                  <button type="button" onclick="window.openEditRecordModal('4.3','${escapeHtml(t.id)}')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy text-[11px] font-bold cursor-pointer">Sunting</button>
+                  <button type="button" onclick="window.deleteRecord('4.3','${escapeHtml(t.id)}')" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold cursor-pointer">Padam</button>
+                </div>
+              </div>`).join('')}
+          </div>`;
+    }
+
+    /*************************************************************************
+     * PERMULAAN APLIKASI
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      initAuth();
+      document.getElementById('btnLogout').addEventListener('click', logoutApp);
+      document.getElementById('btnCloudReload').addEventListener('click', reloadFromCloud);
+      document.getElementById('btnChangePwd').addEventListener('click', openChangePasswordModal);
+    });
+  </script>
+</body>
+</html>
