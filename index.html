@@ -837,7 +837,7 @@ function getBedCount(room) {
           ],
           fields: [
             { name: 'bilik', label: 'Bilik', type: 'select', options: ALL_ROOMS, required: true },
-            { name: 'noKatil', label: 'No. Katil', type: 'select', options: BED_OPTIONS, required: true },
+            { name: 'noKatil', label: 'No. Katil', type: 'select', options: BED_OPTIONS, dynamicBedsByRoom: 'bilik', required: true },
             { name: 'namaMurid', label: 'Nama Murid', type: 'text', required: true },
             { name: 'kelas', label: 'Kelas', type: 'select', options: CLASSES_LIST, required: true },
             { name: 'sukan', label: 'Sukan', type: 'select', options: SPORTS_LIST, required: true }
