@@ -362,7 +362,17 @@
       'Blok B': ['Blok B1', 'Blok B2', 'Blok B3', 'Blok B4']
     };
     const ALL_ROOMS = [...ROOM_GROUPS.Komanwel, ...ROOM_GROUPS.Olimpik, ...ROOM_GROUPS['Blok A'], ...ROOM_GROUPS['Blok B']];
+const ROOM_BED_COUNTS = Object.fromEntries(
+  ALL_ROOMS.map((room) => {
+    if (room === 'K6') return [room, 32];
+    if (/^(O[1-6]|K[1-5])$/.test(room)) return [room, 18];
+    return [room, 12]; // Blok A1-A8 & Blok B1-B4
+  })
+);
 
+function getBedCount(room) {
+  return ROOM_BED_COUNTS[room] ?? 12;
+}
     const CLASSES_LIST = [
       '1S1', '1S2', '1S3', '1S4',
       '2S1', '2S2', '2S3', '2S4',
